@@ -1,0 +1,23 @@
+/* Écran « Comment jouer » : la vraie partie, jouée par des robots, + les touches des deux joueurs qui s'enfoncent en même temps.
+   Données dans src/play/aide.js */
+(function () {
+  const S = Math.sin;
+  function fond(g, t) { const k = g.ctx, q = k.createLinearGradient(0, 0, 0, 270); q.addColorStop(0, '#5cc4f7'); q.addColorStop(.55, '#c5ecfd'); q.addColorStop(1, '#ffffff'); k.fillStyle = q; k.fillRect(0, 0, 480, 270); k.save(); for (let i = 0; i < 5; i++) { k.globalAlpha = .16; k.fillStyle = '#fff'; k.beginPath(); k.moveTo(-10, 60 + i * 34); for (let x = -10; x <= 490; x += 10) k.lineTo(x, 70 + i * 36 + S(x * .012 + t * .25 + i * 1.3) * 22); k.lineTo(490, 280); k.lineTo(-10, 280); k.fill(); } for (let i = 0; i < 16; i++) { const f = (g.rnd(i, 3) + t * .018 * (1 + g.rnd(i))) % 1, r = 4 + g.rnd(i, 2) * 15, x = g.rnd(i, 1) * 480, y = 290 - f * 330, b = k.createRadialGradient(x - r * .3, y - r * .4, 0, x, y, r); b.addColorStop(0, 'rgba(255,255,255,.75)'); b.addColorStop(.6, 'rgba(255,255,255,.12)'); b.addColorStop(1, 'rgba(255,255,255,.5)'); k.globalAlpha = .6; k.fillStyle = b; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); } k.restore(); }
+  let vive = null; const libere = () => { if (vive) { vive.d.free(); vive = null; } };   // une seule partie de démonstration à la fois
+  function draw(m, vrai) {
+    const steps = m.tuto.steps, dur = steps.map(s => s.len), total = dur.reduce((a, b) => a + b, 0);
+    return (g, t) => {
+      let q = t % total, i = 0; while (q >= dur[i]) q -= dur[i++]; const s = steps[i], kb = s.only && s.only[0] === 'clavier'; if (vive && vive.id !== m.id) libere(); if (!vive) vive = { id: m.id, d: Decor.demo(m.id), i: -1 }; if (vive.i !== i) { vive.i = i; vive.d.va(s.at, s.fait); }
+      fond(g, t); const X = 86, Y = 34, w = 308, h = 173.25; g.inset(vive.d, t, X, Y, w, h, { r: 8 });
+      g.ui(() => { const k = g.ctx; k.save(); k.shadowColor = 'rgba(12,45,80,.4)'; k.shadowBlur = 14; k.shadowOffsetY = 6; k.beginPath(); k.roundRect(X - 3.5, Y - 3.5, w + 7, h + 7, 11); k.roundRect(X + .5, Y + .5, w - 1, h - 1, 7.5); k.fillStyle = '#fff'; k.fill('evenodd'); k.shadowColor = 'transparent'; k.lineWidth = 1.4; k.strokeStyle = '#35b4ee'; k.beginPath(); k.roundRect(X - 3.5, Y - 3.5, w + 7, h + 7, 11); k.stroke(); k.restore(); });
+      g.shout('Comment jouer', 86, 10, { size: 'M', c: 'p2', align: 'left' }); g.shout(m.title, 394, 10, { size: 'M', c: 'accent', align: 'right', max: 170 });
+      for (const [x, n, set, c, on] of [[6, 'J1', 'wasd', 'p1', vive.d.touches(0)], [402, 'J2', 'arrows', 'p2', vive.d.touches(1)]]) { g.glass(x, 62, 72, 108, { edge: c, r: 10, lw: 1.8 }); g.glass(x + 21, 68, 30, 15, { c, edge: '', r: 7.5, sh: 2 }); g.text(n, x + 36, 72, { align: 'center', size: 'L', c: '#fff' });
+        if (kb) { const L = on[0]; g.key(L || '', x + 20, 93, { s: 32, on: !!L, c }); g.text('Clavier', x + 36, 139, { align: 'center', size: 'L', c: '#2d455c' }); g.text('Chacun son tour', x + 36, 153, { align: 'center', c: '#6b8397', max: 66 }); }
+        else { const o = s.only || ['left', 'right', 'up', 'down'], z = 19, rest = ['left', 'right', 'up', 'down'].filter(d => !o.includes(d)); g.pad(set, x + 6.5, 104, on, { s: z, only: o }); if (rest.length) g.ui(() => g.alpha(.25, () => g.pad(set, x + 6.5, 104, [], { s: z, only: rest }))); } }
+      const sz = g.textW(s.text, 'M') > 400 ? 'L' : 'M', tw = g.textW(s.text, sz); g.ui(() => { const k = g.ctx; k.save(); k.shadowColor = 'rgba(12,45,80,.35)'; k.shadowBlur = 6; k.shadowOffsetY = 3; const cx = 240 - tw / 2 - 12, a = k.createLinearGradient(0, 214, 0, 234); a.addColorStop(0, '#ffdf7a'); a.addColorStop(1, '#ff9d14'); k.fillStyle = a; k.beginPath(); k.arc(cx, 224.5, 9.5, 0, 7); k.fill(); k.shadowColor = 'transparent'; k.lineWidth = 1.6; k.strokeStyle = '#fff'; k.stroke(); k.restore(); }); g.text(i + 1, 240 - tw / 2 - 12, 221, { align: 'center', size: 'L', c: '#fff' }); g.text(s.text, 246, sz === 'M' ? 219.5 : 221, { align: 'center', size: sz, c: '#2d455c' });
+      steps.forEach((_, k) => { const x = 240 + (k - (steps.length - 1) / 2) * 20 - 8; g.bar(x, 212, 16, 2.6, k < i ? 1 : k === i ? q / dur[i] : 0, { c: 'accent' }); });
+      g.glass(6, 240, 372, 23, { r: 11.5 }); g.text('Truc', 18, 249, { c: '#f08a00', size: 'L' }); g.text(m.tuto.tip, 46, 249, { c: '#2d455c', size: 'L', max: 324 }); if (!vrai) { g.glass(384, 240, 90, 23, { r: 11.5, edge: "accent" }); g.text("Prêt?", 396, 249, { c: '#2d455c', size: 'L' }); g.key('W', 431, 243.5, { s: 14, on: t % 1.2 < .25, c: 'p1' }); g.key('up', 450, 243.5, { s: 14, on: t % 1.2 < .25, c: "p2" }); }
+    };
+  }
+  window.Tuto = { draw, fond, libere };
+})();
